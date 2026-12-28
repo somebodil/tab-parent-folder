@@ -1,0 +1,10 @@
+{
+  "id": "tab-parent-folder",
+  "name": "tab-parent-folder",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.4",
+  "author": "somebodil",
+  "authorUrl": "https://github.com/somebodil",
+  "description": "Show the parent folder in the names of tabs, such as work/plan, to tell files of the same name apart.",
+  "isDesktopOnly": false
+}

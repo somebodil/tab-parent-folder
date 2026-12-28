@@ -1,0 +1,22 @@
+/* The name of a tab is folder/name in one line, read from left to right whatever its parts are written in. */
+:is(.workspace-tab-header-inner-title, .mobile-tab-title):has(> .tab-parent-folder) {
+	direction: ltr;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	unicode-bidi: isolate;
+	white-space: nowrap;
+}
+
+/* A line is cut where it ends. One from right to left ends on the left, and what is in it stays as it is. */
+:is(.workspace-tab-header-inner-title, .mobile-tab-title):has(> .tab-parent-folder.mod-cut-left) {
+	direction: rtl;
+}
+
+.tab-parent-folder {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+.tab-parent-folder-folders {
+	opacity: 0.75;
+}
