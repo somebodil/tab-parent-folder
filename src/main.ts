@@ -26,6 +26,9 @@ declare module 'obsidian' {
 	}
 }
 
+/** Takes off what `write` marks an element with. Obsidian writes only its text anew. */
+const clear = (titleEl: HTMLElement): void => titleEl.removeClass('tab-parent-folder', 'mod-cut-left');
+
 export default class TabParentFolderPlugin extends Plugin {
 	override settings = DEFAULT_SETTINGS;
 
@@ -33,12 +36,16 @@ export default class TabParentFolderPlugin extends Plugin {
 		await this.readSettings();
 		this.addSettingTab(new SettingsPage(this.app, this));
 		// Registered first, so it runs last: the names of Obsidian come back when nothing follows it any more.
-		this.register(() => this.writeAll());
+		this.register(() => {
+			this.writeAll();
+			this.app.workspace.iterateAllLeaves((tab: Tab) => { if (tab.tabHeaderInnerTitleEl) clear(tab.tabHeaderInnerTitleEl); });
+		});
 		this.register(after(WorkspaceLeaf.prototype as Tab, 'updateHeader', (tab) => {
 			if (tab.tabHeaderInnerTitleEl) this.write(tab, tab.tabHeaderInnerTitleEl);
 		}));
 		const phone = (this.app as App & { mobileTabSwitcher?: PhoneTabs | null }).mobileTabSwitcher;
 		if (phone) {
+			this.register(() => { for (const { titleEl } of phone.tabPreviews?.values() ?? []) clear(titleEl); });
 			this.register(after(phone, 'render', ({ tabPreviews }) => {
 				for (const { leaf, titleEl } of tabPreviews?.values() ?? []) this.write(leaf, titleEl);
 			}));
@@ -81,10 +88,13 @@ export default class TabParentFolderPlugin extends Plugin {
 	private write(tab: WorkspaceLeaf, titleEl: HTMLElement): void {
 		const says = tab.getDisplayText();
 		const folders = this.foldersBefore(tab, says);
+		clear(titleEl);
 		if (!folders) return;
 		titleEl.empty();
+		titleEl.addClass('tab-parent-folder');
+		titleEl.toggleClass('mod-cut-left', this.settings.cut === 'left');
 		// `bdi`: a name that is written from right to left stays in its place among the others.
-		titleEl.createSpan({ cls: ['tab-parent-folder', `mod-cut-${this.settings.cut}`] }, (whole) => {
+		titleEl.createSpan({ cls: 'tab-parent-folder-whole' }, (whole) => {
 			if (folders.length > 0) {
 				whole.createSpan({ cls: 'tab-parent-folder-folders' }, (before) => {
 					for (const folder of folders) {

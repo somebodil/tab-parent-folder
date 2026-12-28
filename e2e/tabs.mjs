@@ -137,6 +137,11 @@ try {
 
   // Pinned, split, in a window of its own, at the side, stacked
   same("a pinned tab", await run(`const leaf = at("work/plan.md"); leaf.setPinned(true); await sleep(100); const name = nameOf(leaf); leaf.setPinned(false); return name`), "work/plan");
+  same("a tab that goes from a file to something else", await run(`
+    const leaf = await open("work/plan.md"); await leaf.setViewState({ type: "graph" }); await sleep(200);
+    const out = [nameOf(leaf) === leaf.getDisplayText(), leaf.tabHeaderInnerTitleEl.matches(".tab-parent-folder")];
+    leaf.detach();
+    return out;`), [true, false]);
   same("a split", await run(`const leaf = await open("work/plan.md", "split"); const name = nameOf(leaf); leaf.detach(); return name`), "work/plan");
   same("another window", await run(`
     const leaf = workspace.openPopoutLeaf(); await leaf.openFile(vault.getFileByPath("work/plan.md")); await sleep(800);
@@ -147,7 +152,7 @@ try {
   same("the sidebar", await run(`
     const leaf = workspace.getRightLeaf(false); await leaf.openFile(vault.getFileByPath("work/plan.md"), { active: false }); await sleep(200);
     const links = workspace.getRightLeaf(false); await links.setViewState({ type: "backlink", state: { file: "work/plan.md" } }); await sleep(200);
-    const out = [nameOf(leaf), nameOf(links) === links.getDisplayText(), links.tabHeaderInnerTitleEl.querySelector(".tab-parent-folder") === null];
+    const out = [nameOf(leaf), nameOf(links) === links.getDisplayText(), !links.tabHeaderInnerTitleEl.matches(".tab-parent-folder")];
     leaf.detach(); links.detach();
     return out;`), ["work/plan", true, true]);
   for (const cut of ["right", "left"]) {
@@ -215,7 +220,7 @@ try {
   await picture("7-phone");
   same("turned off on a phone", await run(`
     app.mobileTabSwitcher.hide(); await sleep(500); await app.plugins.disablePlugin("${ID}"); await app.mobileTabSwitcher.show(); await sleep(500);
-    return [...document.querySelectorAll(".mobile-tab-title")].filter((e) => e.textContent.includes("/")).length`), 0);
+    return [...document.querySelectorAll(".mobile-tab-title")].filter((e) => e.textContent.includes("/")).length + document.querySelectorAll(".tab-parent-folder").length`), 0);
   same("no errors on a phone", await run("return window.__errors"), []);
 } catch (error) {
   t.log("FAIL", error);
