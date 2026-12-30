@@ -20,3 +20,54 @@
 .tab-parent-folder-folders {
 	opacity: 0.75;
 }
+
+/*
+ * The tabs of the editors are as wide as their names, up to the greatest width of the settings. Obsidian shares the room
+ * out evenly between them (flex: 1 1 0), and none gets more than its max-width: here the width of what is in it. So a
+ * short name leaves its room to the long ones. For that, what is in a tab has to count, which it does not in a container
+ * of queries.
+ */
+.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header {
+	container-type: normal;
+	max-width: max-content;
+	width: max-content; /* the room that all the tabs together ask for */
+}
+
+/* The tab has 4px on either side of this, in older versions of Obsidian 3px. */
+.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header-inner {
+	max-width: calc(var(--tab-parent-folder-max-width, 450px) - 8px);
+}
+
+/*
+ * Room for the button that closes the tab, which is there only in the active tab and under the mouse: without it a tab
+ * would grow then. Where the room is short, this goes before anything of the name does. A pinned tab has no such button.
+ */
+.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active) .workspace-tab-header-inner:not(:has(.mod-pinned))::before {
+	content: "";
+	flex: 0 99999 auto;
+	margin-inline-start: calc(var(--size-2-1) * -1);
+	order: 1;
+	width: calc(var(--icon-s) + var(--size-2-1) * 3);
+}
+
+@media (hover: hover) {
+	.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active):hover .workspace-tab-header-inner:not(:has(.mod-pinned))::before {
+		display: none;
+	}
+}
+
+/*
+ * Obsidian asks the tab, as a container, whether it is narrower than 3rem, and then leaves this button out, so that a
+ * click does not close what it should open. 20px of the tab are not for what is in it.
+ */
+.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active) .workspace-tab-header-inner-close-button {
+	max-width: clamp(0px, (100% - 3rem + 20px) * 999, 100px);
+	overflow: hidden;
+	padding-inline: 0;
+}
+
+/* The padding, inside: outside it would stay when the button has no width. */
+.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active) .workspace-tab-header-inner-close-button > svg {
+	flex: none;
+	margin-inline: var(--size-2-1);
+}

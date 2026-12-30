@@ -9,6 +9,7 @@ import type { Settings } from './settings';
 
 /** A tab, which writes its name into its header at each change. */
 type Tab = WorkspaceLeaf & {
+	tabHeaderEl?: HTMLElement;
 	tabHeaderInnerTitleEl?: HTMLElement;
 	updateHeader?(): void;
 };
@@ -29,6 +30,9 @@ declare module 'obsidian' {
 /** Takes off what `write` marks an element with. Obsidian writes only its text anew. */
 const clear = (titleEl: HTMLElement): void => titleEl.removeClass('tab-parent-folder', 'mod-cut-left');
 
+/** What `styles.css` reads the greatest width of a tab from. On each tab, so it is there in every window. */
+const MAX_WIDTH = '--tab-parent-folder-max-width';
+
 export default class TabParentFolderPlugin extends Plugin {
 	override settings = DEFAULT_SETTINGS;
 
@@ -38,9 +42,13 @@ export default class TabParentFolderPlugin extends Plugin {
 		// Registered first, so it runs last: the names of Obsidian come back when nothing follows it any more.
 		this.register(() => {
 			this.writeAll();
-			this.app.workspace.iterateAllLeaves((tab: Tab) => { if (tab.tabHeaderInnerTitleEl) clear(tab.tabHeaderInnerTitleEl); });
+			this.app.workspace.iterateAllLeaves((tab: Tab) => {
+				tab.tabHeaderEl?.style.removeProperty(MAX_WIDTH);
+				if (tab.tabHeaderInnerTitleEl) clear(tab.tabHeaderInnerTitleEl);
+			});
 		});
 		this.register(after(WorkspaceLeaf.prototype as Tab, 'updateHeader', (tab) => {
+			tab.tabHeaderEl?.style.setProperty(MAX_WIDTH, `${this.settings.maxWidth}px`);
 			if (tab.tabHeaderInnerTitleEl) this.write(tab, tab.tabHeaderInnerTitleEl);
 		}));
 		const phone = (this.app as App & { mobileTabSwitcher?: PhoneTabs | null }).mobileTabSwitcher;

@@ -1,7 +1,7 @@
 {
   "name": "tab-parent-folder",
   "version": "0.1.1",
-  "description": "Show the parent folder in the names of tabs, such as work/plan, to tell files of the same name apart.",
+  "description": "Show the parent folder in the names of tabs, such as work/plan, to tell files of the same name apart, and make each tab as wide as its name.",
   "private": true,
   "type": "module",
   "license": "MIT",

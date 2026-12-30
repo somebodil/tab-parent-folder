@@ -29,7 +29,7 @@ export function testVault(work, label) {
 
 // Puts the plugin into the vault, beside the settings and plugins of another vault if there are any, opens the vault in
 // Obsidian, and returns the app and a way to stop it
-export function openObsidian(t, { work, pluginDir, obsidian, port, settings }) {
+export function openObsidian(t, { work, pluginDir, obsidian, settings }) {
   if (settings) cpSync(settings, join(t.vault, ".obsidian"), { recursive: true });
   const kept = (file, without) => settings && existsSync(join(settings, file)) ? JSON.parse(readFileSync(join(settings, file), "utf8")) : without;
   t.write(".obsidian/community-plugins.json", JSON.stringify([...new Set([...kept("community-plugins.json", []), ID])]));
@@ -40,9 +40,9 @@ export function openObsidian(t, { work, pluginDir, obsidian, port, settings }) {
   const profile = join(work, "profile");
   mkdirSync(profile, { recursive: true });
   writeFileSync(join(profile, "obsidian.json"), JSON.stringify({ vaults: { e2e0000000000004: { path: t.vault, ts: Date.now(), open: true } }, updateDisabled: true }));
-  const child = spawn(obsidian, [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-allow-origins=*", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--no-first-run"], { stdio: "ignore", detached: true });
+  const child = spawn(obsidian, [`--user-data-dir=${profile}`, "--remote-debugging-port=0", "--remote-allow-origins=*", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--no-first-run"], { stdio: "ignore", detached: true });
   return {
-    connect: () => connect(port),
+    connect: () => connect(profile),
     // Keeps the window of the test out of the way, clear as glass: a minimized one is not drawn, and gives no screenshot.
     // Linux has no such windows, and there it would not be drawn either
     hide: (page) =>
@@ -63,10 +63,12 @@ export function openObsidian(t, { work, pluginDir, obsidian, port, settings }) {
   };
 }
 
-// Connects to the page of Obsidian behind its debugging port
-async function connect(port) {
+// Connects to the page of Obsidian behind its debugging port: a free one that it has taken itself, and written into its
+// profile, so that several can run side by side
+async function connect(profile) {
   for (let i = 0; i < 240; i++) {
     try {
+      const [port] = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n");
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
       const target = list.find((t) => t.type === "page" && t.url.startsWith("app://obsidian.md/index.html"));
       if (target?.webSocketDebuggerUrl) {
@@ -144,3 +146,17 @@ export const ready = (page) =>
     window.addEventListener("unhandledrejection", (e) => window.__errors.push(String(e.reason)));
     return Object.keys(app.plugins.plugins);
   })()`);
+
+// Runs the body of a function in the page, with what the tests ask for at hand
+export const ask = (page, body) => page.eval(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { workspace, vault, fileManager } = app;
+  const plugin = app.plugins.plugins["${ID}"];
+  const nameOf = (leaf) => leaf.tabHeaderInnerTitleEl.textContent;
+  const all = () => { const out = []; workspace.iterateAllLeaves((l) => { out.push(l); }); return out; };
+  const pathOf = (leaf) => leaf.view.getState().file;
+  const names = () => Object.fromEntries(all().filter(pathOf).map((l) => [pathOf(l), nameOf(l)]));
+  const at = (path) => all().find((l) => pathOf(l) === path);
+  const open = async (path, where = "tab") => { const leaf = workspace.getLeaf(where); await leaf.openFile(vault.getFileByPath(path)); return leaf; };
+  ${body}
+})()`);

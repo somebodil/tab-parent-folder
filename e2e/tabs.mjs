@@ -3,7 +3,7 @@
 // With the last one, its settings, snippets and plugins are there as well. The pictures are in the work folder.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ID, openObsidian, ready, sleep, testVault } from "./obsidian.mjs";
+import { ask, ID, openObsidian, ready, sleep, testVault } from "./obsidian.mjs";
 
 const [work, pluginDir, obsidian, label, settings] = process.argv.slice(2);
 const t = testVault(work, label);
@@ -26,20 +26,9 @@ for (const [file, text] of Object.entries(NOTES)) t.write(file, text);
 t.write("work/dot.png", Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
 t.write("work/paper.pdf", "%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
-const app = openObsidian(t, { work, pluginDir, obsidian, port: 9400 + Math.floor(Math.random() * 400), settings });
+const app = openObsidian(t, { work, pluginDir, obsidian, settings });
 let page = await app.connect();
-const run = (body) => page.eval(`(async () => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const { workspace, vault, fileManager } = app;
-  const plugin = app.plugins.plugins["${ID}"];
-  const nameOf = (leaf) => leaf.tabHeaderInnerTitleEl.textContent;
-  const all = () => { const out = []; workspace.iterateAllLeaves((l) => { out.push(l); }); return out; };
-  const pathOf = (leaf) => leaf.view.getState().file;
-  const names = () => Object.fromEntries(all().filter(pathOf).map((l) => [pathOf(l), nameOf(l)]));
-  const at = (path) => all().find((l) => pathOf(l) === path);
-  const open = async (path, where = "tab") => { const leaf = workspace.getLeaf(where); await leaf.openFile(vault.getFileByPath(path)); return leaf; };
-  ${body}
-})()`);
+const run = (body) => ask(page, body);
 const same = (what, is, wanted) => t.check(what, JSON.stringify(is) === JSON.stringify(wanted), { is, wanted });
 const picture = async (name) => { await sleep(300); await page.screenshot(join(work, `${name}.png`)); };
 
@@ -98,7 +87,7 @@ try {
     const out = [...tab.querySelectorAll(".setting-item-name")].map((e) => e.textContent);
     const select = tab.querySelector("select"); select.value = "left"; select.dispatchEvent(new Event("change")); await sleep(300);
     out.push(plugin.settings.cut, (await plugin.loadData()).cut);
-    return out;`), ["Folders to show", "Cut long names", "left", "left"]);
+    return out;`), ["Folders to show", "Widest tab", "Cut long names", "left", "left"]);
   await picture("2-settings");
   await run(`app.setting.close(); await plugin.changeSettings({ cut: "right" })`);
 
