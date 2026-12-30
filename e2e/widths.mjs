@@ -10,9 +10,8 @@ const LONG = "a name that is a good deal longer than any tab can be when there a
 for (const file of ["root.md", "work/plan.md", `work/${LONG}.md`]) t.write(file, file);
 
 const app = openObsidian(t, { work, pluginDir, obsidian, settings });
-const page = await app.connect();
+let page = await app.connect();
 const run = (body) => ask(page, body);
-const same = (what, is, wanted) => t.check(what, JSON.stringify(is) === JSON.stringify(wanted), { is, wanted });
 const picture = async (name) => { await sleep(300); await page.screenshot(join(work, `${name}.png`)); };
 
 try {
@@ -23,7 +22,8 @@ try {
   const size = (width) => page.send("Emulation.setDeviceMetricsOverride", { width, height: 760, deviceScaleFactor: 1, mobile: false });
   const widths = (width) => run(`
     ${width ? `await plugin.changeSettings({ maxWidth: ${width} });` : ""}
-    await sleep(500);
+    // A new tab grows to its width, slowly on a busy computer. Until then Obsidian has set how it may grow on it
+    do await sleep(300); while (all().some((l) => l.tabHeaderEl.style.flex !== ""));
     return Object.fromEntries(all().filter((l) => l.getRoot() === workspace.rootSplit).map((l) => [pathOf(l) ?? l.getViewState().type, { width: Math.round(l.tabHeaderEl.getBoundingClientRect().width * 10) / 10, cut: l.tabHeaderInnerTitleEl.scrollWidth > l.tabHeaderInnerTitleEl.clientWidth }]));`);
   const near = (is, wanted) => Math.abs(is - wanted) <= 2;
   // Puts the mouse on a tab, or on none. A window that is not in front may miss a move
@@ -51,23 +51,23 @@ try {
   await picture("widths");
   await mouse("work/plan.md");
   t.check("the button to close a tab is there under the mouse", await run(`return at("work/plan.md").tabHeaderCloseEl.getBoundingClientRect().width > 10`));
-  same("no tab changes its width under the mouse", await widths(), wide);
+  t.same("no tab changes its width under the mouse", await widths(), wide);
   await mouse(null);
   await run(`workspace.setActiveLeaf(at("work/plan.md"))`);
-  same("nor when it is the active one", await widths(), wide);
+  t.same("nor when it is the active one", await widths(), wide);
   await run(`at("work/plan.md").setPinned(true)`);
   const pinned = await widths();
   await run(`workspace.setActiveLeaf(at("root.md"))`);
-  same("nor does a pinned one when it is no longer active", await widths(), pinned);
+  t.same("nor does a pinned one when it is no longer active", await widths(), pinned);
   await mouse("work/plan.md");
-  same("nor a pinned one under the mouse", await widths(), pinned);
+  t.same("nor a pinned one under the mouse", await widths(), pinned);
   await mouse(null);
   await run(`at("work/plan.md").setPinned(false)`);
   await size(700);
   const scarce = await widths();
   t.check("where there is no room, the widest gives way first", scarce["work/plan.md"].width === wide["work/plan.md"].width && scarce["root.md"].width === wide["root.md"].width && scarce[long].width < 450, scarce);
   await size(1500);
-  same("the tab in another window", await run(`
+  t.same("the tab in another window", await run(`
     const leaf = workspace.openPopoutLeaf(); await leaf.openFile(vault.getFileByPath("${long}")); leaf.containerEl.win.resizeTo(1000, 500); await sleep(1200);
     const { width } = leaf.tabHeaderEl.getBoundingClientRect();
     leaf.detach();
@@ -99,15 +99,34 @@ try {
   await run(`await app.plugins.disablePlugin("${ID}")`);
   const without = await others();
   await run(`await app.plugins.enablePlugin("${ID}"); await sleep(300)`);
-  same("stacked tabs and the sidebar are as they were", [withIt.stacked, withIt.side], [without.stacked, without.side]);
+  t.same("stacked tabs and the sidebar are as they were", [withIt.stacked, withIt.side], [without.stacked, without.side]);
   t.check("turned off, the tabs have the widths of Obsidian", new Set(without.flat).size === 1 && without.set === 0 && withIt.set === without.flat.length, { withIt, without });
-  same("turned on, those of the names", await widths(), wide);
-  same("no errors", await run("return window.__errors"), []);
+  t.same("turned on, those of the names", await widths(), wide);
+  t.same("no errors", await run("return window.__errors"), []);
+
+  // The app of a tablet, as far as the desktop app can be one: it has tabs too, of its own, and no mouse
+  await run(`setTimeout(() => app.emulateMobile(true), 50)`);
+  page.close();
+  await sleep(1500);
+  page = await app.connect();
+  await ready(page);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1300, height: 900, deviceScaleFactor: 1, mobile: true });
+  await page.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await run(`
+    workspace.leftSplit.collapse(); workspace.rightSplit.collapse();
+    for (const path of ["root.md", "work/plan.md", "${long}"]) await open(path);
+    workspace.setActiveLeaf(at("root.md"));`);
+  const tablet = await widths();
+  t.same("it is the app of a tablet, without a mouse", await run(`return [document.body.matches(".is-tablet"), matchMedia("(hover: hover)").matches]`), [true, false]);
+  t.check("on a tablet, too, a tab is as wide as its name, and at most 450px", !tablet["work/plan.md"].cut && tablet["work/plan.md"].width < 200 && near(tablet[long].width, 450), tablet);
+  await run(`workspace.setActiveLeaf(at("work/plan.md"))`);
+  t.same("no tab changes its width when it is tapped", await widths(), tablet);
+  await picture("tablet");
+  t.same("no errors on a tablet", await run("return window.__errors"), []);
 } catch (error) {
   t.log("FAIL", error);
   t.failures.push(String(error));
 } finally {
   app.stop();
 }
-t.log(t.failures.length === 0 ? "all passed" : `${t.failures.length} failed`);
-process.exit(t.failures.length === 0 ? 0 : 1);
+t.end();

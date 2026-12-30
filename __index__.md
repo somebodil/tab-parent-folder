@@ -5,6 +5,7 @@ type: meta
 ## 규칙
 
 - 보이는 글만 바꿈: `getDisplayText`를 바꿔 두지 않음 (저장되는 배치, 탭의 기록, 창 제목이 이것을 읽음). Obsidian의 문서에 없는 것이 없거나 바뀌면 조용히 원래 이름.
+- `styles.css`에 `:has`를 쓰지 않음: 커뮤니티 디렉터리의 심사가 경고함.
 - 고친 뒤: `check`와 함께 `e2e/`의 시험 둘을 `minAppVersion`과 최신 Obsidian에서, 남는 그림도 봄.
 
 ## 목록

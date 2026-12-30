@@ -39,31 +39,27 @@
 }
 
 /*
- * Room for the button that closes the tab, which is there only in the active tab and under the mouse: without it a tab
- * would grow then. Where the room is short, this goes before anything of the name does. A pinned tab has no such button.
+ * The button that closes the tab is there only in the active tab and under the mouse. It keeps its room in the others,
+ * or a tab would grow when it comes. Where the room is short, this goes before anything of the name does. In a pinned
+ * tab Obsidian hides the button on the element itself, which stays so.
  */
-.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active) .workspace-tab-header-inner:not(:has(.mod-pinned))::before {
-	content: "";
-	flex: 0 99999 auto;
-	margin-inline-start: calc(var(--size-2-1) * -1);
-	order: 1;
-	width: calc(var(--icon-s) + var(--size-2-1) * 3);
+.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active) .workspace-tab-header-inner-close-button {
+	display: flex;
+	flex-shrink: 99999;
+	/* Obsidian asks the tab, as a container, whether it is narrower than 3rem, and then leaves the button out, so that a
+	   click does not close what it should open. 20px of the tab are not for what is in it. */
+	max-width: clamp(0px, (100% - 3rem + 20px) * 999, 100px);
+	min-width: 0;
+	overflow: hidden;
+	padding-inline: 0;
+	visibility: hidden;
 }
 
 @media (hover: hover) {
-	.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active):hover .workspace-tab-header-inner:not(:has(.mod-pinned))::before {
-		display: none;
+	.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active):hover .workspace-tab-header-inner-close-button {
+		flex-shrink: 0;
+		visibility: visible;
 	}
-}
-
-/*
- * Obsidian asks the tab, as a container, whether it is narrower than 3rem, and then leaves this button out, so that a
- * click does not close what it should open. 20px of the tab are not for what is in it.
- */
-.workspace .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header:not(.is-active) .workspace-tab-header-inner-close-button {
-	max-width: clamp(0px, (100% - 3rem + 20px) * 999, 100px);
-	overflow: hidden;
-	padding-inline: 0;
 }
 
 /* The padding, inside: outside it would stay when the button has no width. */

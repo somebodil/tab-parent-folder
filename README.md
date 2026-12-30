@@ -71,7 +71,7 @@ npm run check   # types, lint, unit tests
 npm run build   # main.js
 ```
 
-`node e2e/tabs.mjs <work folder> . <Obsidian program> <label>` tries the names in the desktop app, in a vault and a profile of its own, and leaves pictures in the work folder. `e2e/widths.mjs`, called the same way, tries the widths; the two can run side by side, each in a work folder of its own. They pass in Obsidian 1.13.4 and 1.16.2 on macOS, the names there also with the app switched to its mobile layout. The names were also tried by hand in the Android app, version 1.15.1.
+`node e2e/tabs.mjs <work folder> . <Obsidian program> <label>` tries the names in the desktop app, in a vault and a profile of its own, and leaves pictures in the work folder. `e2e/widths.mjs`, called the same way, tries the widths; the two can run side by side, each in a work folder of its own. They pass in Obsidian 1.13.4 and 1.16.2 on macOS, there also with the app switched to its layout for a phone (the names) and for a tablet (the widths). The names were also tried by hand in the Android app, version 1.15.1.
 
 ## License
 

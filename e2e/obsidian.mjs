@@ -24,6 +24,13 @@ export function testVault(work, label) {
       log(ok ? "ok  " : "FAIL", what, ok ? "" : JSON.stringify(detail)?.slice(0, 600));
       if (!ok) failures.push(what);
     },
+    same(what, is, wanted) {
+      this.check(what, JSON.stringify(is) === JSON.stringify(wanted), { is, wanted });
+    },
+    end() {
+      log(failures.length === 0 ? "all passed" : `${failures.length} failed`);
+      process.exit(failures.length === 0 ? 0 : 1);
+    },
   };
 }
 
